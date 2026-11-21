@@ -1,0 +1,60 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Трекер расходов. Монорепозиторий на npm workspaces + Turborepo: `frontend/` (Next.js 16, App Router, React 19, Tailwind 4), `backend/` (NestJS 11), `packages/db` (Prisma 7 + PostgreSQL 17), `packages/shared` (Zod-схемы и типы), `packages/config` (общие tsconfig / ESLint / Prettier). Общение и комментарии — на русском.
+
+## Команды
+
+Из корня (запускают задачу во всех воркспейсах через turbo):
+
+```bash
+npm run dev          # frontend :3000, backend :3001, shared/db в tsc --watch
+npm run build
+npm run lint
+npm run typecheck
+npm run format       # prettier --write .
+npm run db:up        # docker compose up -d (Postgres)
+npm run db:generate  # prisma generate
+npm run db:migrate   # prisma migrate dev (интерактивная, не через turbo)
+npm run db:studio
+```
+
+Для одного воркспейса: `npm run <script> -w @expense/backend` (имена: `@expense/frontend`, `@expense/backend`, `@expense/db`, `@expense/shared`, `@expense/config`) или `npx turbo run <task> --filter=@expense/backend`.
+
+Тестовый раннер пока не настроен.
+
+Первый запуск: скопировать `.env.example` → `.env` (корень) и `frontend/.env.example` → `frontend/.env.local`, затем `npm install`, `db:up`, `db:generate`, `db:migrate`, `dev`. Проверка: `GET http://localhost:3001/api/health`.
+
+## Архитектура
+
+### Общие пакеты собираются в `dist/`
+`packages/shared` и `packages/db` компилируются `tsc` в CommonJS + `.d.ts`, их `exports` указывают на `dist/`. Причина: NestJS исполняется на Node и не транспилирует TS-исходники зависимостей. Следствия:
+- после изменения shared/db потребителям нужна пересборка (в `npm run dev` это делает `tsc --watch`; `turbo dev` зависит от `^build`);
+- `typecheck`/`build` в turbo зависят от `^build` и `db:generate` — без сгенерированного Prisma Client `packages/db` не компилируется.
+
+### Модули и резолвинг TS
+Пресеты в `packages/config/tsconfig/`: `library.json` и `nest.json` используют `module/moduleResolution: Node16` (пакеты без `"type": "module"` → CJS, относительные импорты без расширений допустимы); `nextjs.json` — `Bundler`. В `nest.json` выключен `isolatedModules` из-за `emitDecoratorMetadata`.
+
+### Prisma 7 (`packages/db`)
+- URL БД задаётся не в `schema.prisma`, а в `prisma.config.ts` (`env('DATABASE_URL')`); он подгружает `.env` из `packages/db`, затем из корня.
+- Генератор `prisma-client` (новый) с `moduleFormat = "cjs"` пишет клиент в `packages/db/src/generated/prisma` (в `.gitignore`).
+- Подключение через драйвер-адаптер `@prisma/adapter-pg`. `@expense/db` реэкспортирует сгенерированный клиент, `PrismaPg` и `createPrismaClient()`.
+- Таблицы/колонки в snake_case через `@@map`/`@map`; суммы — `Decimal(12,2)` (в JSON приходят строкой).
+
+### Backend (NestJS)
+- Глобальный префикс `/api`, CORS для `FRONTEND_ORIGIN`, порт `PORT` (по умолчанию 3001).
+- `ConfigModule` глобальный, читает `backend/.env`, затем корневой `.env`.
+- `PrismaService` (`src/prisma/`) наследует `PrismaClient` из `@expense/db`, модуль `@Global` — инжектить напрямую.
+- Валидация — Zod, не class-validator: схемы берутся из `@expense/shared` и применяются через `ZodValidationPipe` (`src/common/pipes/`), например `@Body(new ZodValidationPipe(createExpenseSchema))`.
+- Аутентификации пока нет: декоратор `@UserId()` (`src/common/decorators/user-id.decorator.ts`) временно берёт UUID из заголовка `x-user-id`. Его предстоит заменить на сессию/JWT.
+
+### Frontend (Next.js)
+- Запросы к API — через `apiFetch` (`src/lib/api.ts`), базовый URL `NEXT_PUBLIC_API_URL` (с `/api`). Next читает env только из `frontend/`, не из корня.
+- Алиас `@/*` → `src/*`. Tailwind 4 подключается через `@import 'tailwindcss'` в `globals.css` и `@tailwindcss/postcss`.
+
+### Контракт frontend ↔ backend
+Новые DTO и схемы валидации добавляются в `packages/shared/src` и экспортируются из `index.ts`, чтобы обе стороны использовали одни и те же типы.
+
+## Окружение
+Windows, PowerShell 5.1. Секреты в `.env` / `.env.local` (не коммитятся, чтение запрещено в `.claude/settings.json`).

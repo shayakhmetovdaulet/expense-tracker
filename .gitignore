@@ -26,6 +26,9 @@ npm-debug.log*
 # tests
 coverage/
 
+# claude code: личные настройки не коммитим (.claude/settings.json — общий)
+.claude/settings.local.json
+
 # os / editors
 .DS_Store
 Thumbs.db
