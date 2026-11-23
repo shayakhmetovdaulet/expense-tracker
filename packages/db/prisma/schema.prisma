@@ -28,6 +28,8 @@ model User {
 model Category {
   id        String    @id @default(uuid()) @db.Uuid
   name      String
+  color     String    @default("#64748B") @db.VarChar(7)
+  icon      String    @default("tag") @db.VarChar(50)
   userId    String    @map("user_id") @db.Uuid
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   expenses  Expense[]
