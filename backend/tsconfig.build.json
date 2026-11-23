@@ -1,4 +1,9 @@
 {
   "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Кеш инкрементальной сборки лежит в dist: nest (deleteOutDir) стирает его вместе с результатом,
+    // иначе tsc считает проект собранным и не эмитит файлы после очистки dist.
+    "tsBuildInfoFile": "./dist/tsconfig.build.tsbuildinfo"
+  },
   "exclude": ["node_modules", "dist", "test", "**/*.spec.ts"]
 }
