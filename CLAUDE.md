@@ -47,7 +47,8 @@ npm run db:studio
 - `ConfigModule` глобальный, читает `backend/.env`, затем корневой `.env`.
 - `PrismaService` (`src/prisma/`) наследует `PrismaClient` из `@expense/db`, модуль `@Global` — инжектить напрямую.
 - Валидация — Zod, не class-validator: схемы берутся из `@expense/shared` и применяются через `ZodValidationPipe` (`src/common/pipes/`), например `@Body(new ZodValidationPipe(createExpenseSchema))`.
-- Аутентификации пока нет: декоратор `@UserId()` (`src/common/decorators/user-id.decorator.ts`) временно берёт UUID из заголовка `x-user-id`. Его предстоит заменить на сессию/JWT.
+- Аутентификация — JWT (только access-токен, `Authorization: Bearer`). `JwtAuthGuard` (`src/auth/guards/`) подключён глобально через `APP_GUARD`; открытые маршруты помечаются `@Public()` (`src/auth/decorators/`). `@UserId()` (`src/common/decorators/user-id.decorator.ts`) возвращает `request.user.id`, положенный guard'ом. Эндпоинты: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/users/me`. Пароли хэшируются argon2id; env: `JWT_SECRET` (обязателен, иначе приложение не стартует), `JWT_EXPIRES_IN` (по умолчанию `7d`).
+- Модули общаются только через CQRS (`@nestjs/cqrs`, ветка 11 — v12 требует Nest 12; `@nestjs/jwt` тоже ^11, v12 ESM-only): не импортировать чужие модули/сервисы, а отправлять `CommandBus`/`QueryBus`/`EventBus`. Публичный контракт модуля (команды, запросы, события) лежит в `src/<module>/contracts/`, снаружи импортируется только оттуда; репозиторий, сервис и хэндлеры — внутренние. Пример: `auth` шлёт `CreateUserCommand` и `GetUserCredentialsByEmailQuery` в `users`, а `users` слушает `UserLoggedInEvent` из `auth`.
 
 ### Frontend (Next.js)
 - Запросы к API — через `apiFetch` (`src/lib/api.ts`), базовый URL `NEXT_PUBLIC_API_URL` (с `/api`). Next читает env только из `frontend/`, не из корня.

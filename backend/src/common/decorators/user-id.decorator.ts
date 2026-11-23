@@ -1,18 +1,13 @@
 import { createParamDecorator, ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import type { Request } from 'express';
-import { z } from 'zod';
 
-const userIdSchema = z.uuid();
+import '../../auth/types/auth-user';
 
-/**
- * ВРЕМЕННО: берёт id пользователя из заголовка `x-user-id`.
- * TODO: заменить на извлечение из сессии/JWT после внедрения аутентификации.
- */
+/** Возвращает id текущего пользователя, положенный в `request.user` глобальным JwtAuthGuard. */
 export const UserId = createParamDecorator((_: unknown, ctx: ExecutionContext): string => {
   const request = ctx.switchToHttp().getRequest<Request>();
-  const result = userIdSchema.safeParse(request.headers['x-user-id']);
-  if (!result.success) {
-    throw new UnauthorizedException('Missing or invalid x-user-id header');
+  if (!request.user) {
+    throw new UnauthorizedException('Требуется авторизация');
   }
-  return result.data;
+  return request.user.id;
 });
