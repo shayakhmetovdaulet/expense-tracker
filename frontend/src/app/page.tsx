@@ -1,13 +1,11 @@
 import type { HealthResponse } from '@expense/shared';
 
-import { apiFetch } from '@/lib/api';
+import { apiFetch } from '@/shared/api/client';
 
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const health = await apiFetch<HealthResponse>('/health', { cache: 'no-store' }).catch(
-    () => null,
-  );
+  const health = await apiFetch<HealthResponse>('/health', { cache: 'no-store' }).catch(() => null);
 
   return (
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-4 p-8">

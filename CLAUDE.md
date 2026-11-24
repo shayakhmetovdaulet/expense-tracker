@@ -52,8 +52,27 @@ npm run db:studio
 - Модули общаются только через CQRS (`@nestjs/cqrs`, ветка 11 — v12 требует Nest 12; `@nestjs/jwt` тоже ^11, v12 ESM-only): не импортировать чужие модули/сервисы, а отправлять `CommandBus`/`QueryBus`/`EventBus`. Публичный контракт модуля (команды, запросы, события) лежит в `src/<module>/contracts/`, снаружи импортируется только оттуда; репозиторий, сервис и хэндлеры — внутренние. Пример: `auth` шлёт `CreateUserCommand` и `GetUserCredentialsByEmailQuery` в `users`, а `users` слушает `UserLoggedInEvent` из `auth`.
 
 ### Frontend (Next.js)
-- Запросы к API — через `apiFetch` (`src/lib/api.ts`), базовый URL `NEXT_PUBLIC_API_URL` (с `/api`). Next читает env только из `frontend/`, не из корня.
+- Запросы к API — через `apiFetch` (`src/shared/api`), базовый URL `NEXT_PUBLIC_API_URL` (с `/api`). Next читает env только из `frontend/`, не из корня.
 - Алиас `@/*` → `src/*`. Tailwind 4 подключается через `@import 'tailwindcss'` в `globals.css` и `@tailwindcss/postcss`.
+- UI-компоненты — [shadcn/ui](https://ui.shadcn.com) (стиль new-york, baseColor neutral, CSS-переменные темы в `globals.css`). Конфиг — `frontend/components.json`; добавлять компоненты: `npx shadcn@latest add <name>` из `frontend/`. Они попадают в `src/shared/ui`, утилита `cn` — `src/shared/lib/utils.ts`. Сгенерированные shadcn-файлы можно править, но своё лучше класть рядом отдельными файлами (напр. `shared/ui/form-field.tsx`).
+- Формы — `react-hook-form` + `zodResolver` со схемами из `@expense/shared`. Мутации — server actions внутри фичи (`'use server'`), которые повторно валидируют вход, ходят в API через `apiFetch` и возвращают `{ error }` либо делают `redirect`.
+- Сессия: access-токен лежит в httpOnly cookie `access_token` (`entities/session`: `createSession`/`destroySession`/`getAccessToken`). Из клиентского кода токен недоступен — авторизованные запросы делаются на сервере, `Authorization: Bearer` подставляется из `getAccessToken()`.
+
+#### Архитектура frontend: Feature-Sliced Design
+Код в `frontend/src` разложен по слоям FSD. Импортировать можно только из слоёв **строго ниже**; слайсы одного слоя друг про друга не знают (`features/login` не импортирует `features/register`). Снаружи слайса импорт идёт только через его публичный API — `index.ts` (не лезть в `ui/`, `model/` и т.д. напрямую).
+
+| Слой | Папка | Назначение |
+| --- | --- | --- |
+| app | `src/app` | Next.js App Router: маршруты, layout'ы, metadata, глобальные стили. Страницы тонкие — только реэкспорт/рендер компонента из `views` |
+| views | `src/views` | Композиция страниц из виджетов/фич/сущностей (аналог FSD-слоя `pages`; назван `views`, чтобы не конфликтовать с Next `pages/`) |
+| widgets | `src/widgets` | Крупные самостоятельные блоки интерфейса (шапка, список расходов и т.п.) |
+| features | `src/features` | Пользовательские сценарии с бизнес-ценностью: `login`, `register`, … Один слайс = одно действие |
+| entities | `src/entities` | Бизнес-сущности и работа с ними (`session`, позже `expense`, `category`) |
+| shared | `src/shared` | Переиспользуемое без бизнес-логики: `ui` (shadcn), `lib`, `api` |
+
+Порядок (сверху вниз): `app → views → widgets → features → entities → shared`. Внутри слайса сегменты: `ui/` (компоненты), `model/` (состояние, server actions, схемы), `api/` (запросы), `lib/` (хелперы), плюс `index.ts`. Слои `widgets`/`entities` создаются по мере появления кода — пустые папки не заводим.
+
+Маршруты: группа `src/app/(auth)` — `/login` и `/register`; после успешного входа/регистрации редирект на `/`.
 
 ### Контракт frontend ↔ backend
 Новые DTO и схемы валидации добавляются в `packages/shared/src` и экспортируются из `index.ts`, чтобы обе стороны использовали одни и те же типы.
