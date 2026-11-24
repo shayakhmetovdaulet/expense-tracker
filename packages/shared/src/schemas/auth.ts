@@ -11,6 +11,13 @@ export const registerSchema = z.object({
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 
+/** Форма регистрации на клиенте: тело запроса + согласие с документами (на сервер не отправляется). */
+export const registerFormSchema = registerSchema.extend({
+  acceptTerms: z.literal(true),
+});
+
+export type RegisterFormValues = z.input<typeof registerFormSchema>;
+
 /** Тело запроса на вход. */
 export const loginSchema = z.object({
   email: emailSchema,

@@ -1,7 +1,8 @@
 'use client';
 
-import { registerSchema, type RegisterInput } from '@expense/shared';
+import { registerFormSchema, type RegisterFormValues } from '@expense/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
+import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -10,6 +11,8 @@ import { FormField } from '@/shared/ui/form-field';
 
 import { registerAction } from '../model/actions';
 
+const linkClass = 'underline underline-offset-4 hover:text-foreground';
+
 export function RegisterForm() {
   const [serverError, setServerError] = useState<string>();
   const [isPending, startTransition] = useTransition();
@@ -17,15 +20,15 @@ export function RegisterForm() {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<RegisterInput>({
-    resolver: zodResolver(registerSchema),
+  } = useForm<RegisterFormValues>({
+    resolver: zodResolver(registerFormSchema),
     defaultValues: { name: '', email: '', password: '' },
   });
 
-  const onSubmit = handleSubmit((values) => {
+  const onSubmit = handleSubmit(({ name, email, password }) => {
     setServerError(undefined);
     startTransition(async () => {
-      const result = await registerAction(values);
+      const result = await registerAction({ name, email, password });
       if (result?.error) setServerError(result.error);
     });
   });
@@ -55,6 +58,30 @@ export function RegisterForm() {
         error={errors.password && 'Пароль должен содержать от 8 до 128 символов'}
         {...register('password')}
       />
+      <div className="grid gap-2">
+        <div className="flex items-start gap-2">
+          <input
+            id="acceptTerms"
+            type="checkbox"
+            className="mt-[3px] size-3.5 shrink-0 accent-neutral-900"
+            aria-invalid={errors.acceptTerms ? true : undefined}
+            {...register('acceptTerms')}
+          />
+          <label htmlFor="acceptTerms" className="text-muted-foreground text-sm leading-snug">
+            Согласен с{' '}
+            <Link href="/terms" target="_blank" className={linkClass}>
+              пользовательским соглашением
+            </Link>{' '}
+            и{' '}
+            <Link href="/privacy" target="_blank" className={linkClass}>
+              политикой обработки данных
+            </Link>
+          </label>
+        </div>
+        {errors.acceptTerms && (
+          <p className="text-destructive text-sm">Необходимо принять условия, чтобы продолжить</p>
+        )}
+      </div>
       {serverError && (
         <p role="alert" className="text-destructive text-sm">
           {serverError}
