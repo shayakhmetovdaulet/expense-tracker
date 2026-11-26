@@ -2,6 +2,8 @@ import { Suspense } from 'react';
 
 import { MonthSummary, MonthSummarySkeleton } from '@/widgets/month-summary';
 import { TransactionsTable, TransactionsTableSkeleton } from '@/widgets/transactions-table';
+import { CreateTransactionButton } from '@/features/create-transaction';
+import { Skeleton } from '@/shared/ui/skeleton';
 
 /** Номер страницы из query: всё, что не целое ≥ 1, превращается в 1. */
 function parsePage(value: string | string[] | undefined): number {
@@ -19,7 +21,12 @@ export async function DashboardPage({ searchParams }: DashboardPageProps) {
 
   return (
     <div className="grid gap-6">
-      <h1 className="text-2xl font-semibold">Обзор</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Обзор</h1>
+        <Suspense fallback={<Skeleton className="h-9 w-52" />}>
+          <CreateTransactionButton />
+        </Suspense>
+      </div>
       <Suspense fallback={<MonthSummarySkeleton />}>
         <MonthSummary />
       </Suspense>
