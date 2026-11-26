@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { MonthSummary, MonthSummarySkeleton } from '@/widgets/month-summary';
 import { TransactionsTable, TransactionsTableSkeleton } from '@/widgets/transactions-table';
 import { CreateTransactionButton } from '@/features/create-transaction';
+import { SectionErrorBoundary } from '@/shared/ui/section-error-boundary';
 import { Skeleton } from '@/shared/ui/skeleton';
 
 /** Номер страницы из query: всё, что не целое ≥ 1, превращается в 1. */
@@ -27,12 +28,16 @@ export async function DashboardPage({ searchParams }: DashboardPageProps) {
           <CreateTransactionButton />
         </Suspense>
       </div>
-      <Suspense fallback={<MonthSummarySkeleton />}>
-        <MonthSummary />
-      </Suspense>
-      <Suspense key={page} fallback={<TransactionsTableSkeleton />}>
-        <TransactionsTable page={page} />
-      </Suspense>
+      <SectionErrorBoundary title="Не удалось загрузить сводку за месяц">
+        <Suspense fallback={<MonthSummarySkeleton />}>
+          <MonthSummary />
+        </Suspense>
+      </SectionErrorBoundary>
+      <SectionErrorBoundary title="Не удалось загрузить транзакции">
+        <Suspense key={page} fallback={<TransactionsTableSkeleton />}>
+          <TransactionsTable page={page} />
+        </Suspense>
+      </SectionErrorBoundary>
     </div>
   );
 }
