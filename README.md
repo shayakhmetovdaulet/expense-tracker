@@ -64,4 +64,4 @@ npm run dev            # запустить всё: frontend, backend и сбо�
 ## Заметки
 
 - `packages/shared` и `packages/db` собираются в `dist/` через `tsc` (CommonJS), т. к. NestJS работает на Node и не транспилирует TS из зависимостей.
-- Эндпоинты `/api/expenses` пока берут пользователя из заголовка `x-user-id` — это временная заглушка до внедрения аутентификации.
+- Доходы и расходы — `/api/transactions` (под JWT), сводка за месяц — `GET /api/transactions/summary?month=&year=`.

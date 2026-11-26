@@ -20,6 +20,11 @@ export class CategoriesRepository {
     });
   }
 
+  async existsForUser(id: string, userId: string): Promise<boolean> {
+    const count = await this.prisma.category.count({ where: { id, userId } });
+    return count > 0;
+  }
+
   create(userId: string, data: CreateCategoryInput): Promise<Category> {
     return this.prisma.category.create({ data: { ...data, userId } });
   }

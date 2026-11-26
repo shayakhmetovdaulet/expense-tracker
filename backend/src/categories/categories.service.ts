@@ -8,6 +8,8 @@ import { CategoriesRepository } from './categories.repository';
 const UNIQUE_VIOLATION = 'P2002';
 /** Код ошибки Prisma «запись для операции не найдена». */
 const RECORD_NOT_FOUND = 'P2025';
+/** Код ошибки Prisma «нарушен внешний ключ» — у категории есть транзакции (onDelete: Restrict). */
+const FOREIGN_KEY_VIOLATION = 'P2003';
 
 @Injectable()
 export class CategoriesService {
@@ -59,6 +61,9 @@ export class CategoriesService {
     const code = (error as { code?: string }).code;
     if (code === UNIQUE_VIOLATION) {
       return new ConflictException('Категория с таким именем уже существует');
+    }
+    if (code === FOREIGN_KEY_VIOLATION) {
+      return new ConflictException('Нельзя удалить категорию, в которой есть транзакции');
     }
     if (code === RECORD_NOT_FOUND) {
       return new NotFoundException('Категория не найдена');
