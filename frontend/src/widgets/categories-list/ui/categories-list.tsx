@@ -1,6 +1,6 @@
 import { Tags } from 'lucide-react';
 
-import { CategoryIcon } from '@/entities/category';
+import { CategoryAvatar } from '@/entities/category';
 import { getCategories } from '@/entities/category/server';
 import { Card, CardContent } from '@/shared/ui/card';
 
@@ -26,12 +26,7 @@ export async function CategoriesList() {
         <li key={category.id}>
           <Card className="py-4">
             <CardContent className="flex items-center gap-3">
-              <span
-                className="flex size-10 shrink-0 items-center justify-center rounded-full text-white"
-                style={{ backgroundColor: category.color }}
-              >
-                <CategoryIcon icon={category.icon} className="size-5" />
-              </span>
+              <CategoryAvatar category={category} size="lg" />
               <span className="truncate font-medium">{category.name}</span>
             </CardContent>
           </Card>

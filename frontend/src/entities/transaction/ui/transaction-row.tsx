@@ -4,6 +4,7 @@ import type { TransactionDto } from '@expense/shared';
 import { cn } from '@/shared/lib/utils';
 import { TableCell, TableRow } from '@/shared/ui/table';
 
+import { AMOUNT_COLOR } from '../lib/amount-color';
 import { formatAmount, formatDate } from '../lib/format';
 
 type TransactionRowProps = {
@@ -14,8 +15,6 @@ type TransactionRowProps = {
 
 /** Строка таблицы транзакций: дата, категория, описание, сумма со знаком. */
 export function TransactionRow({ transaction, category }: TransactionRowProps) {
-  const isIncome = transaction.type === 'INCOME';
-
   return (
     <TableRow>
       <TableCell className="text-muted-foreground whitespace-nowrap">
@@ -28,7 +27,7 @@ export function TransactionRow({ transaction, category }: TransactionRowProps) {
       <TableCell
         className={cn(
           'text-right font-medium whitespace-nowrap tabular-nums',
-          isIncome ? 'text-emerald-600' : 'text-red-600',
+          AMOUNT_COLOR[transaction.type],
         )}
       >
         {formatAmount(transaction.amount, transaction.type)}

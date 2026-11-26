@@ -1,6 +1,6 @@
 import { Scale, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react';
 
-import { formatAmount } from '@/entities/transaction';
+import { AMOUNT_COLOR, formatAmount } from '@/entities/transaction';
 import { getTransactionSummary } from '@/entities/transaction/server';
 import { getCurrentYearMonth } from '@/shared/lib/timezone';
 import { getUserTimeZone } from '@/shared/lib/timezone-server';
@@ -46,19 +46,19 @@ export async function MonthSummary() {
           title="Доходы"
           value={formatAmount(summary.totalIncome)}
           icon={TrendingUp}
-          className="text-emerald-600"
+          className={AMOUNT_COLOR.INCOME}
         />
         <StatCard
           title="Расходы"
           value={formatAmount(summary.totalExpense)}
           icon={TrendingDown}
-          className="text-red-600"
+          className={AMOUNT_COLOR.EXPENSE}
         />
         <StatCard
           title="Баланс"
           value={formatAmount(summary.balance)}
           icon={Scale}
-          className={balance < 0 ? 'text-red-600' : undefined}
+          className={balance < 0 ? AMOUNT_COLOR.EXPENSE : undefined}
         />
       </div>
     </section>

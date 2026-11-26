@@ -5,7 +5,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState, useTransition } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
-import { CategoryIcon } from '@/entities/category';
+import { CategoryAvatar } from '@/entities/category';
+import { AMOUNT_COLOR } from '@/entities/transaction';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { FormField } from '@/shared/ui/form-field';
@@ -89,10 +90,7 @@ export function CreateTransactionForm({ categories, onSuccess }: CreateTransacti
                   className={cn(
                     'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
                     selected
-                      ? cn(
-                          'bg-background shadow-sm',
-                          option.value === 'INCOME' ? 'text-emerald-600' : 'text-red-600',
-                        )
+                      ? cn('bg-background shadow-sm', AMOUNT_COLOR[option.value])
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
@@ -142,12 +140,7 @@ export function CreateTransactionForm({ categories, onSuccess }: CreateTransacti
               <SelectContent>
                 {categories.map((category) => (
                   <SelectItem key={category.id} value={category.id}>
-                    <span
-                      className="flex size-5 items-center justify-center rounded-full text-white"
-                      style={{ backgroundColor: category.color }}
-                    >
-                      <CategoryIcon icon={category.icon} className="size-3 text-white" />
-                    </span>
+                    <CategoryAvatar category={category} size="sm" />
                     {category.name}
                   </SelectItem>
                 ))}

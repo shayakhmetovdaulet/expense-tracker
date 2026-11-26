@@ -2,7 +2,7 @@ import type { CategoryDto } from '@expense/shared';
 
 import { cn } from '@/shared/lib/utils';
 
-import { CategoryIcon } from './category-icon';
+import { CategoryAvatar } from './category-avatar';
 
 type CategoryBadgeProps = {
   category: Pick<CategoryDto, 'name' | 'color' | 'icon'> | undefined;
@@ -17,12 +17,7 @@ export function CategoryBadge({ category, className }: CategoryBadgeProps) {
 
   return (
     <span className={cn('inline-flex items-center gap-2 text-sm', className)}>
-      <span
-        className="flex size-6 shrink-0 items-center justify-center rounded-full text-white"
-        style={{ backgroundColor: category.color }}
-      >
-        <CategoryIcon icon={category.icon} className="size-3.5" />
-      </span>
+      <CategoryAvatar category={category} />
       <span className="truncate">{category.name}</span>
     </span>
   );
