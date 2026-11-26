@@ -1,3 +1,2 @@
-export { authFetch } from './api/auth-fetch';
-export { SESSION_COOKIE } from './model/constants';
-export { createSession, destroySession, getAccessToken } from './model/session';
+// Весь публичный API сессии — серверный (запись/удаление httpOnly cookie).
+export { createSession, destroySession } from './model/session';

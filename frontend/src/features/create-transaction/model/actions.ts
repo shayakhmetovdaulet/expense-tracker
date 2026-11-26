@@ -8,7 +8,7 @@ import {
 import { revalidatePath } from 'next/cache';
 import { unstable_rethrow } from 'next/navigation';
 
-import { authFetch } from '@/entities/session';
+import { authFetch } from '@/shared/api/server';
 import { ApiError, getApiErrorMessage } from '@/shared/api';
 
 export interface CreateTransactionState {

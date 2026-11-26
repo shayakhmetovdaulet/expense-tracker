@@ -4,7 +4,7 @@ import {
   type TransactionSummaryDto,
 } from '@expense/shared';
 
-import { authFetch } from '@/entities/session';
+import { authFetch } from '@/shared/api/server';
 
 /** Страница транзакций текущего пользователя (новые сверху). */
 export function getTransactions({

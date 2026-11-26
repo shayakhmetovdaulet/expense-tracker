@@ -1,10 +1,10 @@
 // НЕ 'use server': иначе каждая функция станет публичным server action,
-// и getAccessToken можно будет вызвать POST-запросом и прочитать httpOnly-токен.
+// и createSession можно будет вызвать POST-запросом, подставив чужой токен.
 import 'server-only';
 
 import { cookies } from 'next/headers';
 
-import { SESSION_COOKIE as COOKIE_NAME } from './constants';
+import { SESSION_COOKIE as COOKIE_NAME } from '@/shared/api';
 
 const MAX_AGE = 60 * 60 * 24 * 7; // синхронно с JWT_EXPIRES_IN по умолчанию (7d)
 
@@ -22,9 +22,4 @@ export async function createSession(accessToken: string): Promise<void> {
 /** Удаляет cookie сессии. */
 export async function destroySession(): Promise<void> {
   (await cookies()).delete(COOKIE_NAME);
-}
-
-/** Возвращает access-токен текущего пользователя, если он есть. */
-export async function getAccessToken(): Promise<string | undefined> {
-  return (await cookies()).get(COOKIE_NAME)?.value;
 }

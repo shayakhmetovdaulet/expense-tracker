@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation';
 
-import { ApiError, apiFetch } from '@/shared/api';
+import { ApiError, apiFetch } from './client';
 
-import { getAccessToken } from '../model/session';
+import { getAccessToken } from './session-token';
 
 /**
  * Авторизованный запрос к API (только на сервере): подставляет `Authorization: Bearer`

@@ -1,6 +1,6 @@
 import type { CategoryDto } from '@expense/shared';
 
-import { authFetch } from '@/entities/session';
+import { authFetch } from '@/shared/api/server';
 
 /** Все категории текущего пользователя. */
 export function getCategories(): Promise<CategoryDto[]> {

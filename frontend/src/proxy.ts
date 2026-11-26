@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-import { SESSION_COOKIE } from '@/entities/session';
+import { SESSION_COOKIE } from '@/shared/api';
 
 /**
  * Оптимистичная защита приватных маршрутов: без cookie сессии — на /login.
