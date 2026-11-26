@@ -40,6 +40,9 @@ export async function createTransactionAction(
     if (error instanceof ApiError && error.status === 404) {
       return { error: 'Категория не найдена — обновите страницу' };
     }
+    if (error instanceof ApiError && error.status === 400) {
+      return { error: 'Проверьте введённые данные' };
+    }
     return { error: getApiErrorMessage(error, 'Не удалось сохранить транзакцию') };
   }
 
