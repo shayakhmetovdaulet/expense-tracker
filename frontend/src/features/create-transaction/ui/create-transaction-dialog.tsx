@@ -1,6 +1,7 @@
 'use client';
 
 import type { CategoryDto } from '@expense/shared';
+import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 
@@ -35,7 +36,14 @@ export function CreateTransactionDialog({ categories }: { categories: CategoryDt
         </DialogHeader>
         {categories.length === 0 ? (
           <p className="text-muted-foreground text-sm">
-            Чтобы добавить транзакцию, нужна хотя бы одна категория.
+            Чтобы добавить транзакцию, нужна хотя бы одна категория.{' '}
+            <Link
+              href="/categories"
+              onClick={() => setOpen(false)}
+              className="text-foreground underline underline-offset-4"
+            >
+              Создать категорию
+            </Link>
           </p>
         ) : (
           <CreateTransactionForm categories={categories} onSuccess={() => setOpen(false)} />

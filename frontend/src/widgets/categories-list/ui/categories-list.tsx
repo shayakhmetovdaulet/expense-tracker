@@ -14,7 +14,9 @@ export async function CategoriesList() {
         <CardContent className="text-muted-foreground flex flex-col items-center gap-2 py-12 text-center">
           <Tags className="size-8" aria-hidden />
           <p className="text-foreground font-medium">Категорий пока нет</p>
-          <p className="text-sm">Категории помогают группировать доходы и расходы</p>
+          <p className="text-sm">
+            Категории помогают группировать доходы и расходы. Нажмите «Добавить категорию»
+          </p>
         </CardContent>
       </Card>
     );
