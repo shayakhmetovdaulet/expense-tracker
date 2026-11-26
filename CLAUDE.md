@@ -78,5 +78,26 @@ npm run db:studio
 ### Контракт frontend ↔ backend
 Новые DTO и схемы валидации добавляются в `packages/shared/src` и экспортируются из `index.ts`, чтобы обе стороны использовали одни и те же типы.
 
+## Коммиты
+Сообщения коммитов — строго по [Conventional Commits 1.0.0](https://www.conventionalcommits.org/ru/v1.0.0/), на английском:
+
+```
+<type>(<scope>)!: <description>
+
+<body>
+
+<footer>
+```
+
+- **type** (обязателен): `feat` — новая функциональность, `fix` — исправление бага, `refactor` — без изменения поведения, `perf`, `docs`, `style` (форматирование), `test`, `build` (зависимости, сборка), `ci`, `chore` (прочее, не затрагивающее src).
+- **scope** (желателен): модуль или воркспейс — `transactions`, `categories`, `auth`, `users`, `db`, `shared`, `frontend`, `backend`, `config`.
+- **description**: повелительное наклонение (`add`, не `added`/`adds`), со строчной буквы, без точки в конце, заголовок целиком ≤ 72 символов.
+- **body** (по необходимости): через пустую строку, объясняет *что и зачем*, а не *как*; строки ≤ 72 символов.
+- **Breaking change** (удалён/переименован эндпоинт, несовместимо изменён контракт API или схемы БД): `!` после type/scope **и** футер `BREAKING CHANGE: <что сломалось и чем заменить>`.
+- Один коммит — одно логическое изменение. Не смешивать фичу с посторонними правками (форматирование чужих файлов, обновление зависимостей, несвязанные конфиги) — их выносить в отдельные коммиты или не коммитить.
+- Миграция Prisma коммитится вместе с изменением `schema.prisma`, которое её породило.
+
+Примеры: `feat(categories): add category color and icon`, `fix(auth): reject expired tokens`, `build(backend): bump @nestjs/cqrs to 11.0.3`, `feat(transactions)!: remove expenses endpoints`.
+
 ## Окружение
 Windows, PowerShell 5.1. Секреты в `.env` / `.env.local` (не коммитятся, чтение запрещено в `.claude/settings.json`).
