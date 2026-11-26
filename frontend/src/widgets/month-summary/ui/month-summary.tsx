@@ -2,10 +2,16 @@ import { Scale, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react';
 
 import { formatAmount } from '@/entities/transaction';
 import { getTransactionSummary } from '@/entities/transaction/server';
+import { getCurrentYearMonth } from '@/shared/lib/timezone';
+import { getUserTimeZone } from '@/shared/lib/timezone-server';
 import { cn } from '@/shared/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 
-const monthFormatter = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric' });
+const monthFormatter = new Intl.DateTimeFormat('ru-RU', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
 
 type StatCardProps = { title: string; value: string; icon: LucideIcon; className?: string };
 
@@ -25,17 +31,15 @@ function StatCard({ title, value, icon: Icon, className }: StatCardProps) {
 
 /** Итоги текущего месяца: доходы, расходы и баланс. */
 export async function MonthSummary() {
-  const now = new Date();
-  const summary = await getTransactionSummary({
-    month: now.getMonth() + 1,
-    year: now.getFullYear(),
-  });
+  // «Текущий месяц» — по часовому поясу пользователя (cookie tz), а не сервера.
+  const { year, month } = getCurrentYearMonth(await getUserTimeZone());
+  const summary = await getTransactionSummary({ month, year });
   const balance = Number(summary.balance);
 
   return (
     <section aria-labelledby="month-summary-title" className="grid gap-3">
       <h2 id="month-summary-title" className="text-muted-foreground text-sm first-letter:uppercase">
-        {monthFormatter.format(now)}
+        {monthFormatter.format(new Date(Date.UTC(year, month - 1, 1)))}
       </h2>
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
