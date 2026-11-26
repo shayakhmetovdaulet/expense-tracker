@@ -99,5 +99,14 @@ npm run db:studio
 
 Примеры: `feat(categories): add category color and icon`, `fix(auth): reject expired tokens`, `build(backend): bump @nestjs/cqrs to 11.0.3`, `feat(transactions)!: remove expenses endpoints`.
 
+## Ветки (GitHub Flow)
+- `main` — всегда стабильная и рабочая; напрямую в неё не коммитим (кроме согласованных мелких правок документации).
+- Любая работа (фича, фикс, рефакторинг) ведётся в отдельной короткоживущей ветке, созданной от актуального `main`.
+- Имя ветки: `<prefix>/<short-description>` — kebab-case, на английском. Префиксы: `feature/` — новая функциональность, `fix/` — исправление бага, `refactor/`, `docs/`, `chore/` — прочее. Примеры: `feature/main-page`, `fix/auth-expired-token`, `refactor/transactions-repository`.
+- Одна ветка — одна фича/задача. Посторонние правки — в отдельную ветку.
+- Перед началом работы проверить, что ветка не `main`; если `main` — сначала создать ветку.
+- Готовая ветка вливается в `main` через Pull Request (после зелёных `lint`/`typecheck`/`build`). Перед PR ветку подтянуть к свежему `main`. Мерж выполняет пользователь, не Claude.
+- После мержа ветка удаляется (локально и на remote).
+
 ## Окружение
 Windows, PowerShell 5.1. Секреты в `.env` / `.env.local` (не коммитятся, чтение запрещено в `.claude/settings.json`).
