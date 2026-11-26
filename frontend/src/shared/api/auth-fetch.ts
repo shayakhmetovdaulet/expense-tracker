@@ -13,11 +13,9 @@ export async function authFetch<T>(path: string, init?: RequestInit): Promise<T>
   if (!token) redirect('/login');
 
   try {
-    return await apiFetch<T>(path, {
-      cache: 'no-store',
-      ...init,
-      headers: { ...init?.headers, Authorization: `Bearer ${token}` },
-    });
+    const headers = new Headers(init?.headers);
+    headers.set('Authorization', `Bearer ${token}`);
+    return await apiFetch<T>(path, { cache: 'no-store', ...init, headers });
   } catch (error) {
     // Токен просрочен или отозван — отправляем на вход (новый логин перезапишет cookie).
     if (error instanceof ApiError && error.status === 401) redirect('/login');
