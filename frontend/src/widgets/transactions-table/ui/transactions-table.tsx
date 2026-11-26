@@ -1,8 +1,10 @@
 import { redirect } from 'next/navigation';
 import { Receipt } from 'lucide-react';
 
-import { CategoryBadge, getCategories } from '@/entities/category';
-import { getTransactions, TransactionRow } from '@/entities/transaction';
+import { CategoryBadge } from '@/entities/category';
+import { getCategories } from '@/entities/category/server';
+import { TransactionRow } from '@/entities/transaction';
+import { getTransactions } from '@/entities/transaction/server';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 

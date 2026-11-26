@@ -1,6 +1,7 @@
 import { Tags } from 'lucide-react';
 
-import { CategoryIcon, getCategories } from '@/entities/category';
+import { CategoryIcon } from '@/entities/category';
+import { getCategories } from '@/entities/category/server';
 import { Card, CardContent } from '@/shared/ui/card';
 
 /** Сетка категорий пользователя: иконка в цвете категории и название. */

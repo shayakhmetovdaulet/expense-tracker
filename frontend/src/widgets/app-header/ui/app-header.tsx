@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { Wallet } from 'lucide-react';
 
 import { LogoutMenuItem } from '@/features/logout';
-import { getMe, UserAvatar } from '@/entities/user';
+import { UserAvatar } from '@/entities/user';
+import { getMe } from '@/entities/user/server';
 import { Button } from '@/shared/ui/button';
 import {
   DropdownMenu,

@@ -1,4 +1,4 @@
-import { getCategories } from '@/entities/category';
+import { getCategories } from '@/entities/category/server';
 
 import { CreateTransactionDialog } from './create-transaction-dialog';
 

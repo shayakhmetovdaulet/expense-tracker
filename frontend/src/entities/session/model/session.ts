@@ -1,4 +1,6 @@
-'use server';
+// НЕ 'use server': иначе каждая функция станет публичным server action,
+// и getAccessToken можно будет вызвать POST-запросом и прочитать httpOnly-токен.
+import 'server-only';
 
 import { cookies } from 'next/headers';
 

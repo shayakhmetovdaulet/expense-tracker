@@ -1,6 +1,7 @@
 import { Scale, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react';
 
-import { formatAmount, getTransactionSummary } from '@/entities/transaction';
+import { formatAmount } from '@/entities/transaction';
+import { getTransactionSummary } from '@/entities/transaction/server';
 import { cn } from '@/shared/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 
