@@ -1,10 +1,11 @@
-import { redirect } from 'next/navigation';
+import Link from 'next/link';
 import { Receipt } from 'lucide-react';
 
 import { CategoryBadge } from '@/entities/category';
 import { getCategories } from '@/entities/category/server';
 import { TransactionRow } from '@/entities/transaction';
 import { getTransactions } from '@/entities/transaction/server';
+import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 
@@ -19,9 +20,10 @@ export async function TransactionsTable({ page }: { page: number }) {
     getCategories(),
   ]);
 
-  // Номер страницы за пределами списка (например, после удаления) — на последнюю.
+  // Страница за пределами списка (старая ссылка, записи удалили). Не redirect():
+  // внутри Suspense ответ уже начал стримиться, и редирект стал бы клиентским.
   const totalPages = Math.ceil(total / pageSize);
-  if (total > 0 && page > totalPages) redirect(hrefFor(totalPages));
+  const isOutOfRange = total > 0 && page > totalPages;
 
   const categoryById = new Map(categories.map((category) => [category.id, category]));
 
@@ -32,7 +34,17 @@ export async function TransactionsTable({ page }: { page: number }) {
         <CardDescription>Доходы и расходы, новые сверху</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
-        {items.length === 0 ? (
+        {isOutOfRange ? (
+          <div className="text-muted-foreground flex flex-col items-center gap-3 py-12 text-center">
+            <p className="text-foreground font-medium">Такой страницы нет</p>
+            <p className="text-sm">
+              Всего страниц: {totalPages}. Возможно, часть транзакций удалили.
+            </p>
+            <Button variant="outline" size="sm" asChild>
+              <Link href={hrefFor(totalPages)}>К последней странице</Link>
+            </Button>
+          </div>
+        ) : items.length === 0 ? (
           <div className="text-muted-foreground flex flex-col items-center gap-2 py-12 text-center">
             <Receipt className="size-8" aria-hidden />
             <p className="text-foreground font-medium">Транзакций пока нет</p>
