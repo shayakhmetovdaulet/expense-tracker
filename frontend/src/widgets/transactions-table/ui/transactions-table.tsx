@@ -1,0 +1,71 @@
+import { redirect } from 'next/navigation';
+import { Receipt } from 'lucide-react';
+
+import { CategoryBadge, getCategories } from '@/entities/category';
+import { getTransactions, TransactionRow } from '@/entities/transaction';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
+
+import { TransactionsPagination } from './transactions-pagination';
+
+const hrefFor = (page: number) => (page === 1 ? '/' : `/?page=${page}`);
+
+/** Список транзакций пользователя постранично (по 10), новые сверху. */
+export async function TransactionsTable({ page }: { page: number }) {
+  const [{ items, total, pageSize }, categories] = await Promise.all([
+    getTransactions({ page }),
+    getCategories(),
+  ]);
+
+  // Номер страницы за пределами списка (например, после удаления) — на последнюю.
+  const totalPages = Math.ceil(total / pageSize);
+  if (total > 0 && page > totalPages) redirect(hrefFor(totalPages));
+
+  const categoryById = new Map(categories.map((category) => [category.id, category]));
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Транзакции</CardTitle>
+        <CardDescription>Доходы и расходы, новые сверху</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        {items.length === 0 ? (
+          <div className="text-muted-foreground flex flex-col items-center gap-2 py-12 text-center">
+            <Receipt className="size-8" aria-hidden />
+            <p className="text-foreground font-medium">Транзакций пока нет</p>
+            <p className="text-sm">Здесь появятся ваши доходы и расходы</p>
+          </div>
+        ) : (
+          <>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Дата</TableHead>
+                  <TableHead>Категория</TableHead>
+                  <TableHead>Описание</TableHead>
+                  <TableHead className="text-right">Сумма</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {items.map((transaction) => (
+                  <TransactionRow
+                    key={transaction.id}
+                    transaction={transaction}
+                    category={<CategoryBadge category={categoryById.get(transaction.categoryId)} />}
+                  />
+                ))}
+              </TableBody>
+            </Table>
+            <TransactionsPagination
+              page={page}
+              pageSize={pageSize}
+              total={total}
+              hrefFor={hrefFor}
+            />
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
