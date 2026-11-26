@@ -2,7 +2,8 @@
 
 import { cookies } from 'next/headers';
 
-const COOKIE_NAME = 'access_token';
+import { SESSION_COOKIE as COOKIE_NAME } from './constants';
+
 const MAX_AGE = 60 * 60 * 24 * 7; // синхронно с JWT_EXPIRES_IN по умолчанию (7d)
 
 /** Сохраняет access-токен в httpOnly cookie. */
