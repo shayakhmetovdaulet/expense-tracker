@@ -17,6 +17,7 @@ import {
   transactionSummaryQuerySchema,
   updateTransactionSchema,
   type CreateTransactionInput,
+  type PaginatedTransactionsDto,
   type TransactionDto,
   type TransactionsQuery,
   type TransactionSummaryDto,
@@ -45,7 +46,7 @@ export class TransactionsController {
   findAll(
     @UserId() userId: string,
     @Query(new ZodValidationPipe(transactionsQuerySchema)) query: TransactionsQuery,
-  ): Promise<TransactionDto[]> {
+  ): Promise<PaginatedTransactionsDto> {
     return this.transactions.findAll(userId, query);
   }
 
