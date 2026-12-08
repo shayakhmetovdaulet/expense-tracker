@@ -16,7 +16,7 @@ const hrefFor = (page: number) => (page === 1 ? '/' : `/?page=${page}`);
 /** Список транзакций пользователя постранично (по 10), новые сверху. */
 export async function TransactionsTable({ page }: { page: number }) {
   const [{ items, total, pageSize }, categories] = await Promise.all([
-    getTransactions({ page }),
+    getTransactions(page),
     getCategories(),
   ]);
 

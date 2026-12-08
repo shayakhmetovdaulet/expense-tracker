@@ -29,8 +29,15 @@ export type UpdateTransactionInput = z.infer<typeof updateTransactionSchema>;
 export const DEFAULT_TRANSACTIONS_PAGE_SIZE = 10;
 
 /**
+ * Максимальный номер страницы. Ограничение нужно, чтобы `skip = (page - 1) * pageSize`
+ * не выходил за 32-битный Int, который Prisma принимает для skip (иначе 500).
+ * 1 000 000 × 100 = 10^8 < 2^31.
+ */
+export const MAX_TRANSACTIONS_PAGE = 1_000_000;
+
+/**
  * Query-параметры списка транзакций (все необязательные, границы дат включительно).
- * Пагинация: page — с 1, pageSize — 1..100 (по умолчанию 10).
+ * Пагинация: page — 1..MAX_TRANSACTIONS_PAGE, pageSize — 1..100 (по умолчанию 10).
  */
 export const transactionsQuerySchema = z
   .object({
@@ -38,7 +45,7 @@ export const transactionsQuerySchema = z
     dateTo: z.coerce.date().optional(),
     type: transactionTypeSchema.optional(),
     categoryId: z.uuid().optional(),
-    page: z.coerce.number().int().min(1).default(1),
+    page: z.coerce.number().int().min(1).max(MAX_TRANSACTIONS_PAGE).default(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(DEFAULT_TRANSACTIONS_PAGE_SIZE),
   })
   .refine((q) => !q.dateFrom || !q.dateTo || q.dateFrom <= q.dateTo, {

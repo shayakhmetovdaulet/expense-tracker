@@ -33,7 +33,7 @@ function StatCard({ title, value, icon: Icon, className }: StatCardProps) {
 export async function MonthSummary() {
   // «Текущий месяц» — по часовому поясу пользователя (cookie tz), а не сервера.
   const { year, month } = getCurrentYearMonth(await getUserTimeZone());
-  const summary = await getTransactionSummary({ month, year });
+  const summary = await getTransactionSummary(month, year);
   const balance = Number(summary.balance);
 
   return (

@@ -1,15 +1,21 @@
+import { MAX_TRANSACTIONS_PAGE } from '@expense/shared';
 import { Suspense } from 'react';
 
 import { MonthSummary, MonthSummarySkeleton } from '@/widgets/month-summary';
 import { TransactionsTable, TransactionsTableSkeleton } from '@/widgets/transactions-table';
-import { CreateTransactionButton } from '@/features/create-transaction';
+import { CreateTransactionButton } from '@/features/create-transaction/server';
 import { SectionErrorBoundary } from '@/shared/ui/section-error-boundary';
 import { Skeleton } from '@/shared/ui/skeleton';
 
-/** Номер страницы из query: всё, что не целое ≥ 1, превращается в 1. */
+/**
+ * Номер страницы из query: всё, что не целое ≥ 1, превращается в 1.
+ * Слишком большой номер прижимается к максимуму API (иначе 400) —
+ * таблица покажет «Такой страницы нет».
+ */
 function parsePage(value: string | string[] | undefined): number {
   const page = Number(Array.isArray(value) ? value[0] : value);
-  return Number.isInteger(page) && page >= 1 ? page : 1;
+  if (!Number.isInteger(page) || page < 1) return 1;
+  return Math.min(page, MAX_TRANSACTIONS_PAGE);
 }
 
 type DashboardPageProps = {
