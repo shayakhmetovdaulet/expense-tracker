@@ -3,6 +3,7 @@ import { QueryBus } from '@nestjs/cqrs';
 import { Prisma, type Transaction } from '@expense/db';
 import type {
   CreateTransactionInput,
+  PaginatedTransactionsDto,
   TransactionDto,
   TransactionsQuery,
   TransactionSummaryDto,
@@ -23,9 +24,14 @@ export class TransactionsService {
     private readonly queryBus: QueryBus,
   ) {}
 
-  async findAll(userId: string, query: TransactionsQuery): Promise<TransactionDto[]> {
-    const transactions = await this.transactions.findMany(userId, query);
-    return transactions.map((transaction) => this.toDto(transaction));
+  async findAll(userId: string, query: TransactionsQuery): Promise<PaginatedTransactionsDto> {
+    const { rows, total } = await this.transactions.findPage(userId, query);
+    return {
+      items: rows.map((transaction) => this.toDto(transaction)),
+      total,
+      page: query.page,
+      pageSize: query.pageSize,
+    };
   }
 
   async findOne(id: string, userId: string): Promise<TransactionDto> {
