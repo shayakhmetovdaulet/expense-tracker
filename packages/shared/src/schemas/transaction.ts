@@ -25,13 +25,28 @@ export const updateTransactionSchema = createTransactionSchema
 
 export type UpdateTransactionInput = z.infer<typeof updateTransactionSchema>;
 
-/** Query-параметры списка транзакций (все необязательные, границы дат включительно). */
+/** Размер страницы списка транзакций по умолчанию. */
+export const DEFAULT_TRANSACTIONS_PAGE_SIZE = 10;
+
+/**
+ * Максимальный номер страницы. Ограничение нужно, чтобы `skip = (page - 1) * pageSize`
+ * не выходил за 32-битный Int, который Prisma принимает для skip (иначе 500).
+ * 1 000 000 × 100 = 10^8 < 2^31.
+ */
+export const MAX_TRANSACTIONS_PAGE = 1_000_000;
+
+/**
+ * Query-параметры списка транзакций (все необязательные, границы дат включительно).
+ * Пагинация: page — 1..MAX_TRANSACTIONS_PAGE, pageSize — 1..100 (по умолчанию 10).
+ */
 export const transactionsQuerySchema = z
   .object({
     dateFrom: z.coerce.date().optional(),
     dateTo: z.coerce.date().optional(),
     type: transactionTypeSchema.optional(),
     categoryId: z.uuid().optional(),
+    page: z.coerce.number().int().min(1).max(MAX_TRANSACTIONS_PAGE).default(1),
+    pageSize: z.coerce.number().int().min(1).max(100).default(DEFAULT_TRANSACTIONS_PAGE_SIZE),
   })
   .refine((q) => !q.dateFrom || !q.dateTo || q.dateFrom <= q.dateTo, {
     message: 'dateFrom не может быть позже dateTo',
@@ -60,6 +75,16 @@ export const transactionSchema = z.object({
 });
 
 export type TransactionDto = z.infer<typeof transactionSchema>;
+
+/** Страница списка транзакций: total — общее число записей под фильтром. */
+export const paginatedTransactionsSchema = z.object({
+  items: z.array(transactionSchema),
+  total: z.number().int(),
+  page: z.number().int(),
+  pageSize: z.number().int(),
+});
+
+export type PaginatedTransactionsDto = z.infer<typeof paginatedTransactionsSchema>;
 
 /** Сводка за месяц: итоги и разбивка по категориям (суммы — строками). */
 export const transactionSummarySchema = z.object({

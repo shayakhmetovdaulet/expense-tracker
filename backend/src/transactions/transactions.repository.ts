@@ -17,11 +17,22 @@ import { PrismaService } from '../prisma/prisma.service';
 export class TransactionsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findMany(userId: string, { dateFrom, dateTo, type, categoryId }: TransactionsQuery) {
-    return this.prisma.transaction.findMany({
-      where: { userId, type, categoryId, date: { gte: dateFrom, lte: dateTo } },
-      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
-    });
+  /** Страница транзакций и общее число записей под тем же фильтром. */
+  async findPage(
+    userId: string,
+    { dateFrom, dateTo, type, categoryId, page, pageSize }: TransactionsQuery,
+  ): Promise<{ rows: Transaction[]; total: number }> {
+    const where = { userId, type, categoryId, date: { gte: dateFrom, lte: dateTo } };
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.transaction.findMany({
+        where,
+        orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      this.prisma.transaction.count({ where }),
+    ]);
+    return { rows, total };
   }
 
   findById(id: string, userId: string): Promise<Transaction | null> {
