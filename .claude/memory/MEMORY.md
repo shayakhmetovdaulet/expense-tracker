@@ -1,2 +1,1 @@
-- [FSD во фронтенде](fsd-architecture.md) — фронтенд по Feature-Sliced Design, правила в frontend/CLAUDE.md
 - [Где хранить память](memory-location.md) — только в .claude/memory проекта, не в глобальной папке
