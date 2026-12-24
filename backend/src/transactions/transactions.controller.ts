@@ -12,6 +12,13 @@ import {
   Query,
 } from '@nestjs/common';
 import {
+  ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
+import {
   createTransactionSchema,
   transactionsQuerySchema,
   transactionSummaryQuerySchema,
@@ -27,6 +34,16 @@ import {
 
 import { UserId } from '../common/decorators/user-id.decorator';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
+import {
+  ApiAuth,
+  ApiInvalidUuidResponse,
+  ApiJsonBody,
+  ApiNotFound,
+  ApiUuidParam,
+  ApiValidationFailedResponse,
+  ApiZodQuery,
+} from '../common/swagger/api-decorators';
+import { apiRef } from '../common/swagger/api-schemas';
 import { TransactionsService } from './transactions.service';
 
 /**
@@ -36,6 +53,8 @@ import { TransactionsService } from './transactions.service';
  * `Authorization: Bearer` любой из них отвечает 401. Контроллер тонкий — валидирует
  * вход Zod-схемами из `@expense/shared` и делегирует работу {@link TransactionsService}.
  */
+@ApiTags('transactions')
+@ApiAuth()
 @Controller('transactions')
 export class TransactionsController {
   /**
@@ -54,6 +73,18 @@ export class TransactionsController {
    * @throws {UnauthorizedException} 401 — запрос без валидного токена.
    */
   @Post()
+  @ApiOperation({
+    summary: 'Создать транзакцию',
+    description:
+      'Доход или расход в категории текущего пользователя. `date` — день без времени (`YYYY-MM-DD`).',
+  })
+  @ApiJsonBody('CreateTransactionInput')
+  @ApiCreatedResponse({ description: 'Транзакция создана.', schema: apiRef('TransactionDto') })
+  @ApiValidationFailedResponse()
+  @ApiNotFound(
+    'Категория не существует или принадлежит другому пользователю.',
+    'Категория не найдена',
+  )
   create(
     @UserId() userId: string,
     @Body(new ZodValidationPipe(createTransactionSchema)) input: CreateTransactionInput,
@@ -72,6 +103,18 @@ export class TransactionsController {
    * @throws {UnauthorizedException} 401 — запрос без валидного токена.
    */
   @Get()
+  @ApiOperation({
+    summary: 'Список транзакций',
+    description:
+      'Страница транзакций текущего пользователя, новые сверху (`date desc, createdAt desc`). ' +
+      'Границы `dateFrom`/`dateTo` включительные.',
+  })
+  @ApiZodQuery(transactionsQuerySchema)
+  @ApiOkResponse({
+    description: 'Страница транзакций.',
+    schema: apiRef('PaginatedTransactionsDto'),
+  })
+  @ApiValidationFailedResponse()
   findAll(
     @UserId() userId: string,
     @Query(new ZodValidationPipe(transactionsQuerySchema)) query: TransactionsQuery,
@@ -92,6 +135,14 @@ export class TransactionsController {
    * @throws {UnauthorizedException} 401 — запрос без валидного токена.
    */
   @Get('summary')
+  @ApiOperation({
+    summary: 'Сводка за месяц',
+    description:
+      'Итоги доходов и расходов, баланс и разбивка по паре (категория, тип) за календарный месяц (границы в UTC).',
+  })
+  @ApiZodQuery(transactionSummaryQuerySchema)
+  @ApiOkResponse({ description: 'Сводка за месяц.', schema: apiRef('TransactionSummaryDto') })
+  @ApiValidationFailedResponse()
   summary(
     @UserId() userId: string,
     @Query(new ZodValidationPipe(transactionSummaryQuerySchema)) query: TransactionSummaryQuery,
@@ -110,6 +161,11 @@ export class TransactionsController {
    * @throws {UnauthorizedException} 401 — запрос без валидного токена.
    */
   @Get(':id')
+  @ApiOperation({ summary: 'Получить транзакцию' })
+  @ApiUuidParam('UUID транзакции')
+  @ApiOkResponse({ description: 'Транзакция.', schema: apiRef('TransactionDto') })
+  @ApiInvalidUuidResponse()
+  @ApiNotFound('Транзакции нет или она принадлежит другому пользователю.', 'Транзакция не найдена')
   findOne(
     @UserId() userId: string,
     @Param('id', ParseUUIDPipe) id: string,
@@ -130,6 +186,19 @@ export class TransactionsController {
    * @throws {UnauthorizedException} 401 — запрос без валидного токена.
    */
   @Patch(':id')
+  @ApiOperation({
+    summary: 'Изменить транзакцию',
+    description:
+      'Частичное обновление: передать хотя бы одно поле. При смене категории проверяется её владелец.',
+  })
+  @ApiUuidParam('UUID транзакции')
+  @ApiJsonBody('UpdateTransactionInput')
+  @ApiOkResponse({ description: 'Транзакция обновлена.', schema: apiRef('TransactionDto') })
+  @ApiValidationFailedResponse({ uuidParam: true })
+  @ApiNotFound(
+    'Транзакции нет или она чужая; либо новая категория не существует или чужая.',
+    'Транзакция не найдена',
+  )
   update(
     @UserId() userId: string,
     @Param('id', ParseUUIDPipe) id: string,
@@ -150,6 +219,11 @@ export class TransactionsController {
    */
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Удалить транзакцию' })
+  @ApiUuidParam('UUID транзакции')
+  @ApiNoContentResponse({ description: 'Транзакция удалена, тела ответа нет.' })
+  @ApiInvalidUuidResponse()
+  @ApiNotFound('Транзакции нет или она принадлежит другому пользователю.', 'Транзакция не найдена')
   remove(@UserId() userId: string, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.transactions.remove(id, userId);
   }

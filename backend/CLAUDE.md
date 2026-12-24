@@ -20,7 +20,8 @@ npm run start:debug -w @expense/backend
 `ConfigModule` глобальный, читает `backend/.env`, затем корневой `.env` (локальный приоритетнее). Переменные — в корневом `.env.example`:
 - `DATABASE_URL` — обязателен (`PrismaService` берёт его через `getOrThrow`);
 - `JWT_SECRET` — обязателен, иначе приложение не стартует; `JWT_EXPIRES_IN` — по умолчанию `7d` (синхронно с `maxAge` cookie на frontend);
-- `PORT` (по умолчанию 3001), `FRONTEND_ORIGIN` (CORS, по умолчанию `http://localhost:3000`).
+- `PORT` (по умолчанию 3001), `FRONTEND_ORIGIN` (CORS, по умолчанию `http://localhost:3000`);
+- `NODE_ENV` — при `production` Swagger UI не публикуется.
 
 ## Основа
 - Глобальный префикс `/api`, CORS для `FRONTEND_ORIGIN` (`credentials: true`), `enableShutdownHooks()`.
@@ -28,6 +29,11 @@ npm run start:debug -w @expense/backend
 - Валидация — Zod, не class-validator: схемы берутся из `@expense/shared` и применяются через `ZodValidationPipe` (`src/common/pipes/`), например `@Body(new ZodValidationPipe(createTransactionSchema))`, `@Query(new ZodValidationPipe(transactionsQuerySchema))`. При ошибке — 400 `{ message: 'Validation failed', issues }` (frontend распознаёт это и показывает свой текст). Пайп возвращает распарсенные данные, поэтому дефолты и преобразования (`z.coerce`, `default`) из схемы доходят до контроллера.
 - Path-параметры `:id` — UUID, через `ParseUUIDPipe`. Статические маршруты (`summary`) объявляются **до** `':id'`, иначе попадут в параметр.
 - `DELETE` отвечает `204` (`@HttpCode(HttpStatus.NO_CONTENT)`), `POST /auth/login` — `200`.
+
+## Swagger (OpenAPI)
+- `@nestjs/swagger` ветки 11. UI — `http://localhost:3001/api/docs`, JSON — `/api/docs-json`; подключается в `main.ts` через `setupSwagger()` (`src/common/swagger/`) только при `NODE_ENV !== 'production'` (guard'ы на UI не действуют). CLI-плагин Swagger не используется.
+- DTO у нас — Zod-схемы, а не классы, поэтому `@ApiProperty` не пишем: `api-schemas.ts` строит `components.schemas` из схем `@expense/shared` через `zodToOpenApi()` (`z.toJSONSchema`, OpenAPI 3.0; `Date` → `string/date`, `refine` не переносится — «хотя бы одно поле» в `PATCH` задано вручную `minProperties: 1`). Ошибки — схемы `HttpError` (стандартная ошибка Nest) и `ValidationError` (`ZodValidationPipe`).
+- Каждый эндпоинт описывается: `@ApiTags('<module>')` на контроллере, `@ApiOperation({ summary, description })`, успешный ответ (`@ApiOkResponse`/`@ApiCreatedResponse`/`@ApiNoContentResponse` со `schema: apiRef('<Схема>')`) и все ошибочные. Хелперы в `api-decorators.ts`: `@ApiAuth()` (Bearer + 401, на закрытом контроллере), `@ApiJsonBody(name)`, `@ApiZodQuery(schema)` (query-параметры из той же Zod-схемы, что в пайпе), `@ApiUuidParam()`, `@ApiValidationFailedResponse({ uuidParam })`, `@ApiInvalidUuidResponse()`, `@ApiNotFound`/`@ApiConflict`/`@ApiUnauthorized(description, message)` — `message` совпадает с текстом исключения.
 
 ## Аутентификация
 - JWT, только access-токен, `Authorization: Bearer`. Payload `{ sub, email }`.
@@ -86,5 +92,6 @@ commands/ queries/ events/  # хэндлеры (внутренние)
 3. Репозиторий фильтрует по `userId`; сервис делает `toDto` и `mapError`; контроллер — `ZodValidationPipe`, `ParseUUIDPipe`, `@UserId()`.
 4. Новый модуль — `imports: [CqrsModule]`, подключить в `AppModule`. Что нужно другим модулям — команда/запрос/событие в `contracts/`.
 5. Публичный маршрут — явно `@Public()`; без него эндпоинт требует JWT.
-6. Обновить этот файл (эндпоинты, коды ошибок) и, если меняется контракт, frontend.
-7. `npm run lint`, `npm run typecheck`, `npm run build` (тестов пока нет — проверять запросами к запущенному API).
+6. Swagger: новые схемы — в `API_SCHEMAS` (`src/common/swagger/api-schemas.ts`); на эндпоинт — `@ApiOperation`, успешный ответ и все коды ошибок (см. раздел «Swagger»).
+7. Обновить этот файл (эндпоинты, коды ошибок) и, если меняется контракт, frontend.
+8. `npm run lint`, `npm run typecheck`, `npm run build` (тестов пока нет — проверять запросами к запущенному API или через Swagger UI).
