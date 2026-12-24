@@ -16,6 +16,8 @@ import { TransactionsRepository } from './transactions.repository';
 
 /** Код ошибки Prisma «запись для операции не найдена». */
 const RECORD_NOT_FOUND = 'P2025';
+/** Код ошибки Prisma «нарушен внешний ключ» — у транзакции это несуществующая категория. */
+const FOREIGN_KEY_VIOLATION = 'P2003';
 
 /**
  * Бизнес-логика транзакций: проверка владения категорией, сериализация в DTO
@@ -76,13 +78,17 @@ export class TransactionsService {
    * @param userId - id будущего владельца транзакции.
    * @param input - данные транзакции (провалидированные `createTransactionSchema`).
    * @returns Созданная транзакция в виде DTO.
-   * @throws {NotFoundException} Категория не существует или принадлежит другому пользователю.
-   * @throws Ошибки Prisma пробрасываются как есть (→ 500), в том числе `P2003`, если категорию
-   *   удалили между проверкой и вставкой.
+   * @throws {NotFoundException} Категория не существует или принадлежит другому пользователю;
+   *   в том числе если её удалили между проверкой и вставкой (`P2003`).
+   * @throws Прочие ошибки Prisma пробрасываются как есть (→ 500).
    */
   async create(userId: string, input: CreateTransactionInput): Promise<TransactionDto> {
     await this.assertCategoryOwned(input.categoryId, userId);
-    return this.toDto(await this.transactions.create(userId, input));
+    try {
+      return this.toDto(await this.transactions.create(userId, input));
+    } catch (error) {
+      throw this.mapError(error);
+    }
   }
 
   /**
@@ -93,8 +99,8 @@ export class TransactionsService {
    * @param userId - id владельца.
    * @param input - изменяемые поля (хотя бы одно, провалидированные `updateTransactionSchema`).
    * @returns Обновлённая транзакция в виде DTO.
-   * @throws {NotFoundException} Новая категория не найдена или чужая; либо транзакции нет
-   *   или она чужая (`P2025`).
+   * @throws {NotFoundException} Новая категория не найдена или чужая, в том числе удалена
+   *   между проверкой и обновлением (`P2003`); либо транзакции нет или она чужая (`P2025`).
    * @throws Прочие ошибки Prisma пробрасываются как есть (→ 500).
    */
   async update(id: string, userId: string, input: UpdateTransactionInput): Promise<TransactionDto> {
@@ -212,13 +218,20 @@ export class TransactionsService {
    * Переводит известные ошибки Prisma в HTTP-исключения. Сама ничего не бросает —
    * возвращает исключение, которое вызывающий код бросает через `throw`.
    *
+   * `P2003` у транзакции означает, что категории уже нет (удалена после `assertCategoryOwned`):
+   * отвечаем так же, как отвечала бы сама проверка, — 404.
+   *
    * @param error - перехваченная ошибка.
-   * @returns `NotFoundException` для `P2025`, иначе исходная ошибка без изменений.
+   * @returns `NotFoundException` для `P2025` (транзакция) и `P2003` (категория),
+   *   иначе исходная ошибка без изменений.
    */
   private mapError(error: unknown): unknown {
     const code = (error as { code?: string }).code;
     if (code === RECORD_NOT_FOUND) {
       return new NotFoundException('Транзакция не найдена');
+    }
+    if (code === FOREIGN_KEY_VIOLATION) {
+      return new NotFoundException('Категория не найдена');
     }
     return error;
   }
