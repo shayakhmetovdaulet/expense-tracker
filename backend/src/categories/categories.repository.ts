@@ -20,6 +20,14 @@ export class CategoriesRepository {
     });
   }
 
+  /**
+   * Проверяет, есть ли у пользователя категория с таким id.
+   *
+   * @param id - UUID категории.
+   * @param userId - id пользователя.
+   * @returns `true`, если категория существует и принадлежит пользователю; иначе `false`.
+   * @throws Ошибки БД пробрасываются как есть.
+   */
   async existsForUser(id: string, userId: string): Promise<boolean> {
     const count = await this.prisma.category.count({ where: { id, userId } });
     return count > 0;

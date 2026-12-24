@@ -6,8 +6,11 @@ import { TransactionsRepository } from './transactions.repository';
 import { TransactionsService } from './transactions.service';
 
 /**
- * Доходы и расходы пользователя. Владение категорией проверяется
- * через CategoryBelongsToUserQuery (контракт модуля categories).
+ * Доходы и расходы пользователя: маршруты `/api/transactions`.
+ *
+ * Владение категорией проверяется через `CategoryBelongsToUserQuery` (контракт модуля
+ * categories) по `QueryBus`, поэтому модуль импортирует `CqrsModule`, а не `CategoriesModule`.
+ * `PrismaService` приходит из глобального `PrismaModule`. Наружу ничего не экспортирует.
  */
 @Module({
   imports: [CqrsModule],

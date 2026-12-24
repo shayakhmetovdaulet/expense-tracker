@@ -17,13 +17,33 @@ import { TransactionsRepository } from './transactions.repository';
 /** Код ошибки Prisma «запись для операции не найдена». */
 const RECORD_NOT_FOUND = 'P2025';
 
+/**
+ * Бизнес-логика транзакций: проверка владения категорией, сериализация в DTO
+ * и перевод ошибок Prisma в HTTP-исключения.
+ *
+ * Все методы работают только с данными пользователя `userId`: чужая и
+ * несуществующая транзакция (или категория) неразличимы и дают 404.
+ * Неизвестные ошибки БД пробрасываются как есть (→ 500).
+ */
 @Injectable()
 export class TransactionsService {
+  /**
+   * @param transactions - репозиторий таблицы `transactions`.
+   * @param queryBus - шина запросов CQRS; через неё проверяется владение категорией (модуль `categories`).
+   */
   constructor(
     private readonly transactions: TransactionsRepository,
     private readonly queryBus: QueryBus,
   ) {}
 
+  /**
+   * Возвращает страницу транзакций пользователя под фильтром.
+   *
+   * @param userId - id владельца транзакций.
+   * @param query - фильтры и пагинация (уже провалидированные, с умолчаниями `page`/`pageSize`).
+   * @returns Страница `{ items, total, page, pageSize }`; `total` — число записей под фильтром без пагинации.
+   * @throws Ошибки Prisma/БД пробрасываются как есть.
+   */
   async findAll(userId: string, query: TransactionsQuery): Promise<PaginatedTransactionsDto> {
     const { rows, total } = await this.transactions.findPage(userId, query);
     return {
@@ -34,6 +54,14 @@ export class TransactionsService {
     };
   }
 
+  /**
+   * Возвращает одну транзакцию пользователя.
+   *
+   * @param id - UUID транзакции.
+   * @param userId - id владельца.
+   * @returns Транзакция в виде DTO.
+   * @throws {NotFoundException} Транзакции нет или она принадлежит другому пользователю.
+   */
   async findOne(id: string, userId: string): Promise<TransactionDto> {
     const transaction = await this.transactions.findById(id, userId);
     if (!transaction) {
@@ -42,11 +70,33 @@ export class TransactionsService {
     return this.toDto(transaction);
   }
 
+  /**
+   * Создаёт транзакцию, предварительно проверив, что категория принадлежит пользователю.
+   *
+   * @param userId - id будущего владельца транзакции.
+   * @param input - данные транзакции (провалидированные `createTransactionSchema`).
+   * @returns Созданная транзакция в виде DTO.
+   * @throws {NotFoundException} Категория не существует или принадлежит другому пользователю.
+   * @throws Ошибки Prisma пробрасываются как есть (→ 500), в том числе `P2003`, если категорию
+   *   удалили между проверкой и вставкой.
+   */
   async create(userId: string, input: CreateTransactionInput): Promise<TransactionDto> {
     await this.assertCategoryOwned(input.categoryId, userId);
     return this.toDto(await this.transactions.create(userId, input));
   }
 
+  /**
+   * Частично обновляет транзакцию. При смене категории проверяет, что новая
+   * категория принадлежит пользователю.
+   *
+   * @param id - UUID транзакции.
+   * @param userId - id владельца.
+   * @param input - изменяемые поля (хотя бы одно, провалидированные `updateTransactionSchema`).
+   * @returns Обновлённая транзакция в виде DTO.
+   * @throws {NotFoundException} Новая категория не найдена или чужая; либо транзакции нет
+   *   или она чужая (`P2025`).
+   * @throws Прочие ошибки Prisma пробрасываются как есть (→ 500).
+   */
   async update(id: string, userId: string, input: UpdateTransactionInput): Promise<TransactionDto> {
     if (input.categoryId) {
       await this.assertCategoryOwned(input.categoryId, userId);
@@ -58,6 +108,15 @@ export class TransactionsService {
     }
   }
 
+  /**
+   * Удаляет транзакцию пользователя.
+   *
+   * @param id - UUID транзакции.
+   * @param userId - id владельца.
+   * @returns Промис, который выполняется после удаления.
+   * @throws {NotFoundException} Транзакции нет или она чужая (`P2025`).
+   * @throws Прочие ошибки Prisma пробрасываются как есть (→ 500).
+   */
   async remove(id: string, userId: string): Promise<void> {
     try {
       await this.transactions.delete(id, userId);
@@ -66,7 +125,17 @@ export class TransactionsService {
     }
   }
 
-  /** Сводка за календарный месяц (границы в UTC, т.к. date хранится без времени). */
+  /**
+   * Считает сводку за календарный месяц: итоги доходов и расходов, баланс и
+   * разбивку по паре (категория, тип). Границы месяца — в UTC, полуинтервал
+   * `[1-е число, 1-е число следующего месяца)`, т.к. `date` хранится без времени.
+   * Суммы складываются в `Prisma.Decimal`, чтобы не терять копейки на float.
+   *
+   * @param userId - id владельца транзакций.
+   * @param query - месяц (1–12) и год.
+   * @returns Сводка; суммы — строки `toFixed(2)`, месяц без транзакций даёт нули и пустой `byCategory`.
+   * @throws Ошибки Prisma/БД пробрасываются как есть.
+   */
   async summary(
     userId: string,
     { month, year }: TransactionSummaryQuery,
@@ -103,7 +172,13 @@ export class TransactionsService {
     };
   }
 
-  /** Сериализует Decimal/даты и убирает служебное поле userId. */
+  /**
+   * Преобразует модель Prisma в DTO ответа: `Decimal` → строка `toFixed(2)`,
+   * `date` → `YYYY-MM-DD`, `createdAt` → ISO-строка; служебное поле `userId` убирается.
+   *
+   * @param transaction - запись из БД.
+   * @returns DTO транзакции для ответа API.
+   */
   private toDto(transaction: Transaction): TransactionDto {
     return {
       id: transaction.id,
@@ -116,7 +191,16 @@ export class TransactionsService {
     };
   }
 
-  /** Чужая или несуществующая категория — 404 (не раскрываем, что она есть у другого). */
+  /**
+   * Проверяет через `CategoryBelongsToUserQuery`, что категория существует и
+   * принадлежит пользователю. Чужая и несуществующая категория неразличимы —
+   * не раскрываем, что она есть у другого пользователя.
+   *
+   * @param categoryId - UUID категории.
+   * @param userId - id пользователя.
+   * @returns Промис, который выполняется, если категория принадлежит пользователю.
+   * @throws {NotFoundException} Категория не существует или принадлежит другому пользователю.
+   */
   private async assertCategoryOwned(categoryId: string, userId: string): Promise<void> {
     const owned = await this.queryBus.execute(new CategoryBelongsToUserQuery(categoryId, userId));
     if (!owned) {
@@ -124,7 +208,13 @@ export class TransactionsService {
     }
   }
 
-  /** Переводит известные ошибки Prisma в HTTP-исключения, остальные пробрасывает как есть. */
+  /**
+   * Переводит известные ошибки Prisma в HTTP-исключения. Сама ничего не бросает —
+   * возвращает исключение, которое вызывающий код бросает через `throw`.
+   *
+   * @param error - перехваченная ошибка.
+   * @returns `NotFoundException` для `P2025`, иначе исходная ошибка без изменений.
+   */
   private mapError(error: unknown): unknown {
     const code = (error as { code?: string }).code;
     if (code === RECORD_NOT_FOUND) {
