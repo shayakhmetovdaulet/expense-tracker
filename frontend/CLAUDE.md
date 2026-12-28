@@ -1,6 +1,6 @@
 # Frontend (`@expense/frontend`)
 
-Next.js 16 (App Router), React 19, Tailwind 4, shadcn/ui, порт 3000. Общие правила монорепозитория (команды turbo, контракт через `@expense/shared`, коммиты, ветки, PR) — в корневом `CLAUDE.md`; здесь — только то, что касается `frontend/`.
+Next.js 16 (App Router), React 19, Tailwind 4, shadcn/ui, порт 3000. Общие правила монорепозитория (команды turbo, контракт через `@expense/shared`, ветки, PR) — в корневом `CLAUDE.md`, правила коммитов — в скилле `.claude/skills/commit/SKILL.md`; здесь — только то, что касается `frontend/`.
 
 ## Команды
 

@@ -1,6 +1,6 @@
 # Backend (`@expense/backend`)
 
-NestJS 11 на Express, порт 3001. Общие правила монорепозитория (команды turbo, Prisma, коммиты, ветки, PR) — в корневом `CLAUDE.md`; здесь — только то, что касается `backend/`.
+NestJS 11 на Express, порт 3001. Общие правила монорепозитория (команды turbo, Prisma, ветки, PR) — в корневом `CLAUDE.md`, правила коммитов — в скилле `.claude/skills/commit/SKILL.md`; здесь — только то, что касается `backend/`.
 
 ## Команды
 
